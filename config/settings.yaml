@@ -1,0 +1,52 @@
+candidate:
+  name: "Michal Polak"
+  cv_path: "./data/cv.pdf"
+  locations:
+    - "Singapore"
+  location_filter: "Singapore"
+
+  min_match_score: 60
+
+scraper:
+  provider: "serpapi"  # options: "serpapi" | "apify" | "indeed"
+  search_queries:
+    - "R&D Program Manager manufacturing"
+    - "Core R&D Program Manager automotive manufacturing"
+    - "Future factory Program Manager"
+    - "Smart factory Program Manager manufacturing"
+    - "Industry 4.0 Program Manager manufacturing"
+    - "Manufacturing transformation Program Manager"
+    - "Continuous Improvement Manager manufacturing automation"
+    - "Smart factory Continuous Improvement Manager"
+    - "Connected factory Manager manufacturing"
+    - "NPI Program Manager semiconductor"
+    - "Manufacturing readiness Program Manager semiconductor"
+    - "Advanced packaging Program Manager semiconductor"
+    - "APQP NPI Program Manager"
+    - "Automotive Quality Project Manager IATF 16949"
+    - "VDA 6.3 Project Manager automotive"
+    - "Cost Engineering Manager manufacturing"
+    - "Design to Cost Manager engineering manufacturing"
+    - "Industrial Project Manager manufacturing facility"
+    - "Industrial Engineering Manager semiconductor"
+    - "Lean Manufacturing Senior Engineer semiconductor"
+    - "Rail Project Manager engineering"
+    - "Mechanical Design Lead robotics"
+    - "Lead Mechanical Engineer robotics NPI"
+    - "Hardware Development Manager power electronics"
+    - "Product Development Manager mechanical manufacturing"
+  max_jobs_per_run: 300   # weekly run — more headroom for targeted manufacturing/R&D queries
+  date_filter: "past_week"
+
+scheduler:
+  run_time_hour: 7
+  run_day_of_week: "mon"  # every Monday morning
+  timezone: "Asia/Singapore"
+
+email:
+  provider: "gmail"  # options: "gmail" | "sendgrid"
+  smtp_host: "smtp.gmail.com"
+  smtp_port: 587
+  sender: ""   # set SMTP_USER in .env
+  recipient: ""  # set EMAIL_RECIPIENT in .env
+  subject_prefix: "[Job Match]"
