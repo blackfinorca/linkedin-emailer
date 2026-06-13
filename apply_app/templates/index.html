@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Application Automator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .log-info   { color: #d1d5db; }
+    .log-warn   { color: #fbbf24; }
+    .log-error  { color: #f87171; }
+    .step-active   { background: #1d4ed8; color: white; }
+    .step-done     { background: #15803d; color: white; }
+    .step-pending  { background: #374151; color: #9ca3af; }
+    #log-box { font-family: 'Courier New', monospace; font-size: 13px; }
+  </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+
+<div class="max-w-4xl mx-auto p-6 space-y-6">
+
+  <!-- Header -->
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-white">Job Application Automator</h1>
+      <p class="text-gray-400 text-sm mt-1">Workday ATS · {{ profile.personal.first_name }} {{ profile.personal.last_name }}</p>
+    </div>
+    <span id="status-chip" class="px-3 py-1 rounded-full text-xs font-semibold bg-gray-700 text-gray-300">Idle</span>
+  </div>
+
+  <!-- URL input -->
+  <div class="bg-gray-900 rounded-xl p-4 space-y-3">
+    <label class="block text-sm font-medium text-gray-300">Workday job URL</label>
+    <div class="flex gap-3">
+      <input
+        id="url-input"
+        type="url"
+        placeholder="https://company.wd5.myworkdayjobs.com/en-US/careers/job/…"
+        class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+      />
+      <button
+        id="start-btn"
+        onclick="startApplication()"
+        class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded-lg transition-colors"
+      >
+        Apply
+      </button>
+    </div>
+    <p class="text-xs text-gray-500">Paste the full URL of the Workday job listing page.</p>
+  </div>
+
+  <!-- Steps indicator -->
+  <div id="steps" class="flex gap-2 flex-wrap">
+    {% set steps = [
+      ('navigate', 'Navigate'),
+      ('account',  'Account'),
+      ('personal', 'Personal Info'),
+      ('experience','Experience'),
+      ('cv',       'Upload CV'),
+      ('review',   'Review')
+    ] %}
+    {% for id, label in steps %}
+    <div id="step-{{ id }}" class="step-pending px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-300">
+      {{ label }}
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Pause banner (hidden until paused) -->
+  <div id="pause-banner" class="hidden bg-yellow-900 border border-yellow-600 rounded-xl p-4 space-y-3">
+    <div class="flex items-start gap-3">
+      <span class="text-yellow-400 text-xl mt-0.5">⏸</span>
+      <div class="flex-1">
+        <p id="pause-reason" class="font-semibold text-yellow-200"></p>
+        <p id="pause-hint" class="text-yellow-300 text-sm mt-1"></p>
+      </div>
+    </div>
+    <div class="flex gap-3">
+      <button
+        onclick="continueFlow()"
+        class="px-4 py-2 bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-semibold text-sm rounded-lg transition-colors"
+      >
+        ▶ Continue
+      </button>
+      <button
+        onclick="abortFlow()"
+        class="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-gray-200 text-sm rounded-lg transition-colors"
+      >
+        Abort
+      </button>
+    </div>
+  </div>
+
+  <!-- Log output -->
+  <div class="bg-gray-900 rounded-xl overflow-hidden">
+    <div class="flex items-center justify-between px-4 py-2.5 border-b border-gray-800">
+      <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Log</span>
+      <button onclick="clearLog()" class="text-xs text-gray-500 hover:text-gray-300">Clear</button>
+    </div>
+    <div id="log-box" class="p-4 h-72 overflow-y-auto space-y-0.5"></div>
+  </div>
+
+  <!-- Profile summary -->
+  <details class="bg-gray-900 rounded-xl overflow-hidden">
+    <summary class="px-4 py-3 cursor-pointer text-sm font-medium text-gray-300 hover:text-white">
+      Profile that will be used ↓
+    </summary>
+    <div class="px-4 pb-4 pt-1 grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+      {% set pers = profile.personal %}
+      {% set addr = profile.address %}
+      {% set prof = profile.professional %}
+      <div class="text-gray-400">Name</div>
+      <div>{{ pers.first_name }} {{ pers.last_name }}</div>
+      <div class="text-gray-400">Email</div>
+      <div>{{ pers.email }}</div>
+      <div class="text-gray-400">Phone</div>
+      <div class="{{ 'text-yellow-400' if not pers.phone else '' }}">
+        {{ pers.phone if pers.phone else "⚠ not set in config/apply_profile.yaml" }}
+      </div>
+      <div class="text-gray-400">LinkedIn</div>
+      <div class="{{ 'text-yellow-400' if not pers.linkedin_url else '' }}">
+        {{ pers.linkedin_url if pers.linkedin_url else "⚠ not set" }}
+      </div>
+      <div class="text-gray-400">Address</div>
+      <div>
+        {% if addr.line1 %}{{ addr.line1 }}, {% endif %}{{ addr.city }}, {{ addr.country }}
+      </div>
+      <div class="text-gray-400">Current role</div>
+      <div>{{ prof.current_title }} @ {{ prof.current_company }}</div>
+      <div class="text-gray-400">Work auth</div>
+      <div>Authorised: {{ profile.work_authorization.authorized_to_work }}, Sponsorship: {{ profile.work_authorization.requires_sponsorship }}</div>
+      <div class="text-gray-400">CV path</div>
+      <div>{{ profile.cv.path }}</div>
+    </div>
+  </details>
+
+  <!-- Footer note -->
+  <p class="text-xs text-gray-600 text-center">
+    Running at localhost · all data stays on your machine · edit
+    <code>config/apply_profile.yaml</code> to update your profile
+  </p>
+
+</div>
+
+<script>
+  let evtSource = null;
+
+  const stepOrder = ['navigate','account','personal','experience','cv','review'];
+  let currentStepIdx = -1;
+  let isRunning = false;
+
+  function setStatus(text, color='gray') {
+    const chip = document.getElementById('status-chip');
+    const colors = {
+      gray:   'bg-gray-700 text-gray-300',
+      blue:   'bg-blue-800 text-blue-200',
+      yellow: 'bg-yellow-800 text-yellow-200',
+      green:  'bg-green-800 text-green-200',
+      red:    'bg-red-800 text-red-200',
+    };
+    chip.className = `px-3 py-1 rounded-full text-xs font-semibold ${colors[color] || colors.gray}`;
+    chip.textContent = text;
+  }
+
+  function appendLog(message, level='info') {
+    const box = document.getElementById('log-box');
+    const line = document.createElement('div');
+    const now = new Date().toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    line.className = `log-${level}`;
+    line.textContent = `[${now}] ${message}`;
+    box.appendChild(line);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function clearLog() {
+    document.getElementById('log-box').innerHTML = '';
+  }
+
+  function markStep(stepId, state) {
+    const el = document.getElementById(`step-${stepId}`);
+    if (!el) return;
+    el.className = el.className.replace(/step-\w+/, '');
+    el.classList.add(`step-${state}`);
+  }
+
+  function activateStep(stepId) {
+    const idx = stepOrder.indexOf(stepId);
+    // Mark all previous as done
+    for (let i = 0; i < idx; i++) markStep(stepOrder[i], 'done');
+    markStep(stepId, 'active');
+    currentStepIdx = idx;
+  }
+
+  function showPause(reason, hint) {
+    document.getElementById('pause-reason').textContent = reason;
+    document.getElementById('pause-hint').textContent = hint || '';
+    document.getElementById('pause-banner').classList.remove('hidden');
+    setStatus('Paused — action needed', 'yellow');
+  }
+
+  function hidePause() {
+    document.getElementById('pause-banner').classList.add('hidden');
+  }
+
+  function startApplication() {
+    const url = document.getElementById('url-input').value.trim();
+    if (!url) { alert('Please paste a job URL first.'); return; }
+
+    clearLog();
+    hidePause();
+    // Reset steps
+    stepOrder.forEach(s => markStep(s, 'pending'));
+    currentStepIdx = -1;
+
+    // Close existing stream
+    if (evtSource) { evtSource.close(); evtSource = null; }
+
+    setStatus('Connecting…', 'blue');
+    isRunning = true;
+
+    fetch('/start', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({url})
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) { appendLog('Error: ' + data.error, 'error'); setStatus('Error', 'red'); return; }
+      setStatus('Running', 'blue');
+      startEventStream();
+    })
+    .catch(err => { appendLog('Network error: ' + err, 'error'); setStatus('Error', 'red'); });
+  }
+
+  function startEventStream() {
+    evtSource = new EventSource('/events');
+
+    evtSource.onmessage = function(e) {
+      const evt = JSON.parse(e.data);
+
+      if (evt.type === 'log') {
+        appendLog(evt.message, evt.level || 'info');
+
+      } else if (evt.type === 'step') {
+        activateStep(evt.step);
+        appendLog(`── ${evt.message}`, 'info');
+
+      } else if (evt.type === 'pause') {
+        showPause(evt.reason, evt.hint);
+        appendLog(`⏸ PAUSED: ${evt.reason}`, 'warn');
+
+      } else if (evt.type === 'done') {
+        hidePause();
+        stepOrder.forEach(s => markStep(s, 'done'));
+        appendLog('✓ ' + evt.message, 'info');
+        setStatus('Done', 'green');
+        evtSource.close();
+        isRunning = false;
+
+      } else if (evt.type === 'error') {
+        appendLog('✗ ERROR: ' + evt.message, 'error');
+        setStatus('Error', 'red');
+        evtSource.close();
+        isRunning = false;
+      }
+    };
+
+    evtSource.onerror = function() {
+      if (isRunning) {
+        appendLog('Stream disconnected — reconnecting…', 'warn');
+      }
+    };
+  }
+
+  function continueFlow() {
+    hidePause();
+    setStatus('Running', 'blue');
+    fetch('/continue', {method:'POST'}).catch(console.error);
+    appendLog('▶ Continuing automation…', 'info');
+  }
+
+  function abortFlow() {
+    hidePause();
+    setStatus('Aborted', 'gray');
+    fetch('/abort', {method:'POST'}).catch(console.error);
+    appendLog('✗ Aborted by user.', 'warn');
+    if (evtSource) { evtSource.close(); evtSource = null; }
+    isRunning = false;
+  }
+
+  // Allow pressing Enter to start
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('url-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') startApplication();
+    });
+  });
+</script>
+</body>
+</html>

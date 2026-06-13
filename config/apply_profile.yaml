@@ -1,0 +1,49 @@
+# Personal profile for job application auto-fill
+# Fill in all TODO fields before running the app for the first time.
+
+personal:
+  first_name: "Michal"
+  last_name: "Polak"
+  email: "michal.polak22@gmail.com"
+  phone: ""           # TODO: e.g. "+65 9123 4567"
+  linkedin_url: ""    # TODO: e.g. "https://www.linkedin.com/in/michalpolak"
+  portfolio_url: ""   # optional
+
+address:
+  line1: ""           # TODO: e.g. "10 Bayfront Avenue"
+  line2: ""           # optional, e.g. "#12-34"
+  city: "Singapore"
+  state: ""           # leave blank for Singapore
+  postal_code: ""     # TODO: e.g. "018956"
+  country: "Singapore"
+
+work_authorization:
+  authorized_to_work: true          # Are you authorized to work in Singapore?
+  requires_sponsorship: false       # Do you require visa sponsorship?
+  citizenship: "EU/Polish"
+  visa_type: "Employment Pass"      # Your current visa / work pass type
+
+professional:
+  current_title: "Industry 4.0 Engineering Consultant"
+  current_company: "Accenture"
+  years_of_experience: 12
+  notice_period: ""   # TODO: e.g. "1 month" or "Immediately available"
+  expected_salary: "" # TODO: e.g. "SGD 12,000/month" or leave blank
+  current_salary: ""  # TODO: optional
+
+education:
+  degree: "MSc"
+  field: "Mechanical Engineering and Production Automation"
+  institution: ""     # TODO: your university name
+  graduation_year: "" # TODO: e.g. "2012"
+
+cv:
+  path: "./data/cv.pdf"   # relative to repo root
+  cover_letter_path: ""   # optional: "./data/cover_letter.pdf"
+
+# Common application question defaults
+# The automator uses these for standard yes/no questions.
+defaults:
+  heard_about_us: "Job Board"       # "How did you hear about this role?"
+  willing_to_relocate: false
+  available_for_travel: true        # modest travel acceptable

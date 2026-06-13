@@ -1,0 +1,7 @@
+# Job Application Automator dependencies
+# Install with: pip install -r requirements-apply.txt
+# Then run:     playwright install chromium
+
+flask>=3.0.0
+playwright>=1.44.0
+PyYAML>=6.0.2          # already in requirements.txt, listed here for clarity
